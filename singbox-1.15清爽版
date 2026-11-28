@@ -1,0 +1,694 @@
+{
+  "$schema": "https://sing-box.sagernet.org/schema.json",
+  "log": {
+    "disabled": false,
+    "level": "error",
+    "timestamp": true
+  },
+  "http_clients": [
+    {
+      "tag": "direct-http"
+    }
+  ],
+  "dns": {
+    "servers": [
+      {
+        "tag": "cloudflare",
+        "type": "https",
+        "server": "1.1.1.1",
+        "server_port": 443,
+        "detour": "proxy",
+        "tls": {
+          "enabled": true,
+          "server_name": "cloudflare-dns.com"
+        }
+      },
+      {
+        "tag": "ali",
+        "type": "https",
+        "server": "223.5.5.5",
+        "server_port": 443,
+        "tls": {
+          "enabled": true,
+          "server_name": "dns.alidns.com"
+        }
+      },
+      {
+        "tag": "fakeip",
+        "type": "fakeip",
+        "inet4_range": "198.18.0.0/15"
+      }
+    ],
+    "rules": [
+      {
+        "query_type": [
+          "HTTPS",
+          "AAAA"
+        ],
+        "action": "predefined",
+        "rcode": "NOERROR"
+      },
+      {
+        "clash_mode": "Direct",
+        "server": "ali"
+      },
+      {
+        "clash_mode": "Global",
+        "query_type": "A",
+        "server": "fakeip"
+      },
+      {
+        "clash_mode": "Global",
+        "server": "cloudflare"
+      },
+      {
+        "rule_set": "geosite/cn",
+        "server": "ali"
+      },
+      {
+        "query_type": "A",
+        "server": "fakeip"
+      }
+    ],
+    "final": "cloudflare",
+    "strategy": "ipv4_only",
+    "timeout": "5s",
+    "cache_capacity": 8192,
+    "optimistic": true
+  },
+  "route": {
+    "default_http_client": "direct-http",
+    "default_domain_resolver": {
+      "server": "ali",
+      "strategy": "ipv4_only"
+    },
+    "rules": [
+      {
+        "action": "sniff",
+        "sniffer": [
+          "http",
+          "tls",
+          "quic",
+          "dns"
+        ],
+        "timeout": "150ms"
+      },
+      {
+        "type": "logical",
+        "mode": "or",
+        "rules": [
+          {
+            "port": 53
+          },
+          {
+            "protocol": "dns"
+          }
+        ],
+        "action": "hijack-dns"
+      },
+      {
+        "domain_suffix": [
+          "app-measurement.com",
+          "hm.baidu.com",
+          "firebaselogging.googleapis.com",
+          "firebaselogging-pa.googleapis.com",
+          "beacons.gvt2.com",
+          "beacons2.gvt2.com",
+          "beacons3.gvt2.com"
+        ],
+        "action": "reject"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "clash_mode": "Global",
+        "outbound": "GLOBAL"
+      },
+      {
+        "clash_mode": "Direct",
+        "outbound": "direct"
+      },
+      {
+        "rule_set": "geosite/cn",
+        "outbound": "CN"
+      },
+      {
+        "protocol": "quic",
+        "action": "reject"
+      },
+      {
+        "type": "logical",
+        "mode": "and",
+        "rules": [
+          {
+            "rule_set": "ai"
+          },
+          {
+            "rule_set": "geosite/apple"
+          }
+        ],
+        "outbound": "Apple"
+      },
+      {
+        "rule_set": "ai",
+        "outbound": "OpenAI"
+      },
+      {
+        "domain_suffix": [
+          "msx.com",
+          "mystonks.org"
+        ],
+        "outbound": "Msx"
+      },
+      {
+        "rule_set": "geosite/netflix",
+        "outbound": "Netflix"
+      },
+      {
+        "rule_set": "crypto",
+        "outbound": "Crypto"
+      },
+      {
+        "domain_keyword": [
+          "bitget"
+        ],
+        "outbound": "Crypto"
+      },
+      {
+        "rule_set": "geosite/twitter",
+        "outbound": "Twitter"
+      },
+      {
+        "rule_set": "geosite/youtube",
+        "outbound": "YouTube"
+      },
+      {
+        "rule_set": "geosite/telegram",
+        "outbound": "Telegram"
+      },
+      {
+        "rule_set": "geosite/google",
+        "outbound": "Google"
+      },
+      {
+        "rule_set": "geosite/apple",
+        "outbound": "Apple"
+      },
+      {
+        "rule_set": "geosite/geolocation-!cn",
+        "outbound": "proxy"
+      },
+      {
+        "action": "resolve",
+        "server": "cloudflare",
+        "strategy": "ipv4_only"
+      },
+      {
+        "rule_set": "geoip/netflix",
+        "outbound": "Netflix"
+      },
+      {
+        "rule_set": "geoip/telegram",
+        "outbound": "Telegram"
+      },
+      {
+        "rule_set": "geoip/google",
+        "outbound": "Google"
+      },
+      {
+        "rule_set": "geoip/apple",
+        "outbound": "Apple"
+      },
+      {
+        "rule_set": "geoip/cn",
+        "outbound": "CN"
+      }
+    ],
+    "rule_set": [
+      {
+        "tag": [
+          "geosite/apple",
+          "geosite/google",
+          "geosite/netflix",
+          "geosite/telegram",
+          "geosite/twitter",
+          "geosite/youtube",
+          "geoip/apple",
+          "geoip/google",
+          "geoip/netflix",
+          "geoip/telegram"
+        ],
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo-lite/{tag}.srs",
+        "update_interval": "1d"
+      },
+      {
+        "tag": [
+          "geosite/cn",
+          "geoip/cn",
+          "geosite/geolocation-!cn"
+        ],
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@sing/geo/{tag}.srs",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "ai",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/QuixoticHeart/rule-set@ruleset/singbox/version3/ai.srs",
+        "update_interval": "1d"
+      },
+      {
+        "tag": "crypto",
+        "type": "remote",
+        "format": "binary",
+        "url": "https://fastly.jsdelivr.net/gh/QuixoticHeart/rule-set@ruleset/singbox/version3/crypto.srs",
+        "update_interval": "1d"
+      }
+    ],
+    "final": "final",
+    "auto_detect_interface": true
+  },
+  "outbounds": [
+    {
+      "tag": "proxy",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all",
+        "direct"
+      ],
+      "default": "jp-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Google",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "jp-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Apple",
+      "type": "selector",
+      "outbounds": [
+        "direct",
+        "all-auto",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "direct",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Telegram",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "all-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Msx",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "all-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Netflix",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "hk-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Crypto",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "tw",
+        "tw-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "tw-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "Twitter",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "tw",
+        "tw-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "hk-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "YouTube",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "jp-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "OpenAI",
+      "type": "selector",
+      "outbounds": [
+        "us-auto",
+        "jp-auto",
+        "sg-auto",
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "sg",
+        "us",
+        "all"
+      ],
+      "default": "jp-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "CN",
+      "type": "selector",
+      "outbounds": [
+        "direct",
+        "all-auto",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "direct",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "final",
+      "type": "selector",
+      "outbounds": [
+        "all-auto",
+        "direct",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "jp-auto",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "hk",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "tw",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "jp",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "sg",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "us",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "all",
+      "type": "selector",
+      "outbounds": [],
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "hk-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "tw-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "jp-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "sg-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "us-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "all-auto",
+      "type": "urltest",
+      "outbounds": [],
+      "url": "http://www.gstatic.com/generate_204",
+      "interval": "10m",
+      "tolerance": 100,
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "GLOBAL",
+      "type": "selector",
+      "outbounds": [
+        "direct",
+        "all-auto",
+        "hk",
+        "hk-auto",
+        "tw",
+        "tw-auto",
+        "jp",
+        "jp-auto",
+        "sg",
+        "sg-auto",
+        "us",
+        "us-auto",
+        "all"
+      ],
+      "default": "direct",
+      "interrupt_exist_connections": false
+    },
+    {
+      "tag": "direct",
+      "type": "direct"
+    }
+  ],
+  "inbounds": [
+    {
+      "type": "tun",
+      "tag": "tun-in",
+      "address": [
+        "172.19.0.1/28"
+      ],
+      "auto_route": true,
+      "strict_route": true,
+      "route_exclude_address": [
+        "10.0.0.0/8",
+        "100.64.0.0/10",
+        "169.254.0.0/16",
+        "192.168.0.0/16"
+      ],
+      "udp_timeout": "2m",
+      "platform": {
+        "http_proxy": {
+          "enabled": true,
+          "server": "127.0.0.1",
+          "server_port": 7890
+        }
+      }
+    },
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+    }
+  ],
+  "experimental": {
+    "clash_api": {
+      "external_controller": "127.0.0.1:9090",
+      "secret": "0ef03605749bdf1a6d02e16a",
+      "access_control_allow_origin": [
+        "http://127.0.0.1:9090"
+      ],
+      "external_ui": "ui",
+      "external_ui_download_url": "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
+      "external_ui_download_detour": "proxy"
+    },
+    "cache_file": {
+      "enabled": true,
+      "store_fakeip": true,
+      "store_dns": true
+    }
+  }
+}
