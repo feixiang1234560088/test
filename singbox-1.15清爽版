@@ -567,7 +567,7 @@
       "tag": "hk-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
@@ -576,7 +576,7 @@
       "tag": "tw-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
@@ -585,7 +585,7 @@
       "tag": "jp-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
@@ -594,7 +594,7 @@
       "tag": "sg-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
@@ -603,7 +603,7 @@
       "tag": "us-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
@@ -612,7 +612,7 @@
       "tag": "all-auto",
       "type": "urltest",
       "outbounds": [],
-      "url": "http://www.gstatic.com/generate_204",
+      "url": "https://www.gstatic.com/generate_204",
       "interval": "10m",
       "tolerance": 100,
       "interrupt_exist_connections": false
