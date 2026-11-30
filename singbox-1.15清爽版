@@ -675,16 +675,7 @@
     }
   ],
   "experimental": {
-    "clash_api": {
-      "external_controller": "127.0.0.1:9090",
-      "secret": "0ef03605749bdf1a6d02e16a",
-      "access_control_allow_origin": [
-        "http://127.0.0.1:9090"
-      ],
-      "external_ui": "ui",
-      "external_ui_download_url": "https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip",
-      "external_ui_download_detour": "proxy"
-    },
+    "clash_api": {},
     "cache_file": {
       "enabled": true,
       "store_fakeip": true,
