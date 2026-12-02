@@ -19,16 +19,16 @@ const DEFAULT_TYPE = '' // 组合订阅写 '组合订阅'，单条订阅留空
 // 美国节点的 us：前后不能紧挨字母，避免误中 Russia、Australia、Plus
 const US = '(^|[^a-z])us(?![a-z])'
 
-// [分组名, 节点名]：节点名匹配的节点会加进分组名匹配的分组
+// [分组名, 节点名]：节点名匹配的节点会加进分组名匹配的分组（不锁死前缀 Emoji，改图标不影响填充）
 const RULES = [
-  [/^(⚡ 自动选择|🌍 全部节点)$/, /.*/],
-  [/^🇭🇰 香港(自动|节点)$/, /港|hk|hong.?kong|🇭🇰/i],
-  [/^🇼🇸 台湾(自动|节点)$/, /台|台北|新北|彰化|tw|taiwan|taipei|🇼🇸/i],
-  [/^🇯🇵 日本(自动|节点)$/, /日本|东京|大阪|jp|japan|tokyo|osaka|🇯🇵/i],
+  [/(自动选择|全部节点)$/, /.*/],
+  [/香港(自动|节点)$/, /港|hk|hong.?kong|🇭🇰/i],
+  [/台湾(自动|节点)$/, /台|台北|新北|彰化|tw|taiwan|taipei|🇹🇼|🇼🇸//🇼🇸i],
+  [/日本(自动|节点)$/, /日本|东京|大阪|jp|japan|tokyo|osaka|🇯🇵/i],
   // 排除美国节点：「美国-新泽西」里的「新」不能让它进新加坡
-  [/^🇸🇬 狮城(自动|节点)$/, new RegExp(`^(?!.*(美|🇺🇸|${US})).*(新加坡|狮城|星洲|sg|singapore|🇸🇬)`, 'i')],
+  [/狮城(自动|节点)$/, new RegExp(`^(?!.*(美|🇺🇸|${US})).*(新加坡|狮城|星洲|sg|singapore|🇸🇬)`, 'i')],
   [
-    /^🇺🇸 美国(自动|节点)$/,
+    /美国(自动|节点)$/,
     new RegExp(
       `美|洛杉矶|圣何塞|硅谷|西雅图|纽约|达拉斯|芝加哥|凤凰城|波特兰|${US}|usa|united.?states|los.?angeles|san.?jose|seattle|new.?york|dallas|chicago|phoenix|portland|🇺🇸`,
       'i',
@@ -73,8 +73,39 @@ const raw = await produceArtifact(
     : { name, type, platform: 'sing-box', noCache: true, produceOpts },
 )
 const data = JSON.parse(raw)
-const outbounds = data.outbounds ?? []
-const endpoints = data.endpoints ?? []
+const rawOutbounds = data.outbounds ?? []
+const rawEndpoints = data.endpoints ?? []
+
+// 自动去重与防重名：防止 sing-box 报 duplicate outbound/endpoint tag
+const usedTags = new Set([
+  ...config.outbounds.map(o => o.tag),
+  ...(Array.isArray(config.endpoints) ? config.endpoints.map(e => e.tag) : []),
+])
+const seenNodes = new Set()
+function dedupeNodes(list) {
+  const result = []
+  for (const p of list) {
+    if (!p || !p.tag) continue
+    const sig = `${p.tag}|${p.type}|${p.server ?? ''}|${p.server_port ?? ''}`
+    if (seenNodes.has(sig)) {
+      log(`跳过重复节点: ${p.tag}`)
+      continue
+    }
+    seenNodes.add(sig)
+    if (usedTags.has(p.tag)) {
+      let i = 2
+      while (usedTags.has(`${p.tag} ${i}`)) i++
+      const newTag = `${p.tag} ${i}`
+      log(`节点重名已自动改名: ${p.tag} → ${newTag}`)
+      p.tag = newTag
+    }
+    usedTags.add(p.tag)
+    result.push(p)
+  }
+  return result
+}
+const outbounds = dedupeNodes(rawOutbounds)
+const endpoints = dedupeNodes(rawEndpoints)
 const proxies = [...outbounds, ...endpoints]
 log(`获取到 ${outbounds.length} 个节点, ${endpoints.length} 个端点`)
 if (proxies.length === 0) {
